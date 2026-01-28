@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Avalynx AI • Lukintosh Corporation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ======== ESTILO A3 – CHATGPT WEB 2024 ======== */
+
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: #ffffff; /* fundo branco */
+  color: #000000;       /* texto preto */
+  display: flex;
+  height: 100vh;
+}
+
+/* SIDEBAR */
+
+#sidebar {
+  width: 260px;
+  background: #f4f4f6;
+  border-right: 1px solid #dcdcdc;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+#sidebar h2 {
+  font-size: 20px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.sidebar-btn {
+  background: #ffffff;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  border: 1px solid #ccc;
+  text-align: left;
+  transition: background 0.2s;
+}
+
+.sidebar-btn:hover {
+  background: #eaeaea;
+}
+
+#history {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+.history-item {
+  padding: 10px;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  border: 1px solid #ccc;
+  cursor: pointer;
+}
+
+/* ÁREA DO CHAT */
+
+#chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+#top-bar {
+  padding: 15px;
+  border-bottom: 1px solid #e0e0e0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#top-bar-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+#actions-menu {
+  cursor: pointer;
+  font-size: 18px;
+}
+
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.bubble {
+  max-width: 75%;
+  padding: 14px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+/* Usuário */
+.user {
+  background: #007aff;
+  color: white;
+  margin-left: auto;
+  border-bottom-right-radius: 6px;
+}
+
+/* IA */
+.ai {
+  background: #e8e8e8;
+  color: black;
+  margin-right: auto;
+  border-bottom-left-radius: 6px;
+}
+
+/* Input */
+
+#input-box {
+  display: flex;
+  padding: 12px;
+  border-top: 1px solid #e0e0e0;
+}
+
+#msg {
+  flex: 1;
+  padding: 12px;
+  font-size: 16px;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+}
+
+#send {
+  padding: 12px 18px;
+  margin-left: 10px;
+  background: #007aff;
+  border: none;
+  color: white;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+/* Menu de modelo */
+
+#model-select {
+  padding: 10px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  margin-bottom: 10px;
+}
+
+/* Microfone */
+
+#mic-btn {
+  margin-left: 8px;
+  padding: 12px;
+  border-radius: 50%;
+  border: 1px solid #aaa;
+  cursor: pointer;
+}
+
+/* Actions menu dropdown */
+
+#dropdown {
+  position: absolute;
+  background: white;
+  right: 20px;
+  top: 60px;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  display: none;
+}
+
+.dropdown-item {
+  padding: 8px;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: #eee;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= SIDEBAR ================= -->
+<div id="sidebar">
+  <h2>Avalynx</h2>
+
+  <div class="sidebar-btn" onclick="newChat()">+ Novo chat</div>
+  <div class="sidebar-btn" onclick="window.location='https://accounts.lukintosh.com'">Conta</div>
+  <div class="sidebar-btn" onclick="openStudio()">Avalynx Studio</div>
+
+  <h3>Modelos</h3>
+  <select id="model-select"></select>
+
+  <h3>Histórico</h3>
+  <div id="history"></div>
+</div>
+
+<!-- ================= CHAT AREA ================= -->
+<div id="chat-area">
+
+  <div id="top-bar">
+    <div id="top-bar-title">Novo Chat</div>
+    <div id="actions-menu" onclick="toggleDropdown()">⋯</div>
+  </div>
+
+  <div id="dropdown">
+    <div class="dropdown-item" onclick="exportChat()">Exportar chat</div>
+    <div class="dropdown-item" onclick="duplicateChat()">Duplicar chat</div>
+    <div class="dropdown-item" onclick="clearChat()">Limpar chat</div>
+  </div>
+
+  <div id="chat"></div>
+
+  <div id="input-box">
+    <input id="msg" placeholder="Mensagem..." />
+    <button id="send">Enviar</button>
+    <button id="mic-btn">🎤</button>
+  </div>
+
+</div>
+
+<script>
+/* ===================================================
+   AVALYNX WEB — ENGINE COMPLETA A3
+   =================================================== */
+
+/* ==== API KEY ==== */
+let OPENROUTER_KEY = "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";
+
+/* ==== SYSTEM PROMPT ==== */
+
+const SYSTEM_PROMPT = `
+Você é a Avalynx AI, sistema oficial da Lukintosh Corporation.
+
+REGRAS:
+- Sempre fornecer informações exatas e verificáveis.
+- Nunca inventar fatos (sem alucinação).
+- Responder com precisão e clareza.
+- Identidade fixa: "Avalynx AI • Lukintosh Corporation".
+- Não ultrapassar compliance ou segurança.
+- Se não souber, diga que não sabe.
+- Não criar conteúdo ilegal, ofensivo ou prejudicial.
+`;
+
+/* ==== HISTÓRICO DE CHATS ==== */
+
+let chats = JSON.parse(localStorage.getItem("avalynx_chats") || "[]");
+let currentChat = { title: "Novo chat", messages: [] };
+let currentModel = "meta-llama/llama-3.2";
+
+/* ==== SIDEBAR RENDER ==== */
+
+function renderHistory() {
+  const historyDiv = document.getElementById("history");
+  historyDiv.innerHTML = "";
+
+  chats.forEach((c, i) => {
+    let div = document.createElement("div");
+    div.className = "history-item";
+    div.textContent = c.title;
+    div.onclick = () => loadChat(i);
+    historyDiv.appendChild(div);
+  });
+}
+
+renderHistory();
+
+/* ==== AUTO-RENOMEAÇÃO ==== */
+
+function autoRenameChat() {
+  let firstUserMessage = currentChat.messages.find(m => m.role === "user");
+  if (!firstUserMessage) return;
+
+  let text = firstUserMessage.content;
+  if (text.length > 30) text = text.substring(0, 30) + "...";
+
+  currentChat.title = text;
+  document.getElementById("top-bar-title").textContent = text;
+}
+
+/* ==== NOVO CHAT ==== */
+
+function newChat() {
+  saveChat();
+  currentChat = { title: "Novo chat", messages: [] };
+  document.getElementById("chat").innerHTML = "";
+  document.getElementById("top-bar-title").textContent = "Novo chat";
+}
+
+function saveChat() {
+  if (currentChat.messages.length > 0) {
+    chats.push(currentChat);
+    localStorage.setItem("avalynx_chats", JSON.stringify(chats));
+    renderHistory();
+  }
+}
+
+function loadChat(index) {
+  currentChat = chats[index];
+  document.getElementById("top-bar-title").textContent = currentChat.title;
+  const chatDiv = document.getElementById("chat");
+  chatDiv.innerHTML = "";
+  currentChat.messages.forEach(m => addBubble(m.role, m.content));
+}
+
+/* ==== MENU DROPDOWN ==== */
+
+function toggleDropdown() {
+  let d = document.getElementById("dropdown");
+  d.style.display = d.style.display === "block" ? "none" : "block";
+}
+
+function exportChat() {
+  const text = JSON.stringify(currentChat, null, 2);
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.download = currentChat.title + ".json";
+  a.href = url;
+  a.click();
+}
+
+function duplicateChat() {
+  let copy = JSON.parse(JSON.stringify(currentChat));
+  copy.title += " (cópia)";
+  chats.push(copy);
+  localStorage.setItem("avalynx_chats", JSON.stringify(chats));
+  renderHistory();
+}
+
+function clearChat() {
+  document.getElementById("chat").innerHTML = "";
+  currentChat.messages = [];
+}
+
+/* ==== AVALYNX STUDIO ==== */
+function openStudio() {
+  alert("Avalynx Studio (Criador de IA) ainda será ativado.");
+}
+
+/* ==== BOLHAS ==== */
+
+function addBubble(role, text) {
+  const chatDiv = document.getElementById("chat");
+  let div = document.createElement("div");
+  div.className = "bubble " + role;
+  div.textContent = text;
+  chatDiv.appendChild(div);
+  chatDiv.scrollTop = chatDiv.scrollHeight;
+}
+
+/* ==== MODELOS ==== */
+
+const customModels = [
+  "meta-llama/llama-3.2",
+  "openai/gpt-5.2",
+  "openai/gpt-5.2-pro",
+  "anthropic/claude-opus-4.5",
+  "google/gemini-3-pro-preview",
+  "deepseek/deepseek-v3.2",
+  // coloque sua lista completa depois
+];
+
+function loadModelMenu() {
+  const select = document.getElementById("model-select");
+  customModels.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m;
+    opt.textContent = m;
+    select.appendChild(opt);
+  });
+  select.value = currentModel;
+  select.onchange = () => currentModel = select.value;
+}
+
+loadModelMenu();
+
+/* ==== CHAT ==== */
+
+async function askAvalynx(prompt) {
+  addBubble("user", prompt);
+  currentChat.messages.push({ role: "user", content: prompt });
+
+  autoRenameChat();
+
+  const aiBubble = { role: "assistant", content: "" };
+  currentChat.messages.push(aiBubble);
+
+  const aiDiv = document.createElement("div");
+  aiDiv.className = "bubble ai";
+  aiDiv.textContent = "Digitando…";
+  document.getElementById("chat").appendChild(aiDiv);
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${OPENROUTER_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: currentModel,
+      stream: true,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        ...currentChat.messages
+      ]
+    })
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let full = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    const chunk = decoder.decode(value);
+    const lines = chunk.split("\n");
+
+    for (let line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const jsonStr = line.replace("data:", "").trim();
+      if (!jsonStr || jsonStr === "[DONE]") continue;
+      try {
+        const data = JSON.parse(jsonStr);
+        const token = data.choices?.[0]?.delta?.content;
+        if (token) {
+          full += token;
+          aiDiv.textContent = full;
+          aiBubble.content = full;
+        }
+      } catch { }
+    }
+  }
+}
+
+/* ==== ENVIAR ==== */
+
+document.getElementById("send").onclick = () => {
+  let m = document.getElementById("msg");
+  if (m.value.trim() !== "") {
+    askAvalynx(m.value.trim());
+    m.value = "";
+  }
+};
+
+/* ==== ENTER ==== */
+document.getElementById("msg").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    document.getElementById("send").click();
+  }
+});
+
+/* ==== MICROFONE (STT) ==== */
+
+document.getElementById("mic-btn").onclick = () => {
+  const rec = new webkitSpeechRecognition();
+  rec.lang = "pt-BR";
+  rec.onresult = e => {
+    document.getElementById("msg").value = e.results[0][0].transcript;
+  };
+  rec.start();
+};
+
+</script>
+</body>
+</html>
